@@ -412,11 +412,10 @@ jobs:
         shell: bash
         run: |
           missing=()
-          required_values=(
-            LOCAL_PROPERTIES_BASE64
-            SENTRY_AUTH_TOKEN
-            SENTRY_DESKTOP_DSN
-          )
+          required_values=(LOCAL_PROPERTIES_BASE64)
+          if [[ "${{ inputs.mode }}" != "build-only" ]]; then
+            required_values+=(SENTRY_AUTH_TOKEN SENTRY_DESKTOP_DSN)
+          fi
           for value_name in "${required_values[@]}"; do
             if [[ -z "${!value_name}" ]]; then
               missing+=("${value_name}")
@@ -433,10 +432,10 @@ jobs:
           required_properties=(
             NUVIO_SUPABASE_URL
             NUVIO_SUPABASE_ANON_KEY
-            TRAKT_CLIENT_ID
-            TRAKT_CLIENT_SECRET
-            MDBLIST_CLIENT_ID
           )
+          if [[ "${{ inputs.mode }}" != "build-only" ]]; then
+            required_properties+=(TRAKT_CLIENT_ID TRAKT_CLIENT_SECRET MDBLIST_CLIENT_ID)
+          fi
           for property_name in "${required_properties[@]}"; do
             if ! grep -Eq "^${property_name}=.+" local.properties; then
               echo "Missing required desktop property: ${property_name}" >&2
@@ -464,9 +463,12 @@ jobs:
       - name: Build MSI
         shell: pwsh
         run: |
+          $gradleTasks = @(":composeApp:packageReleaseMsi")
+          if (-not [string]::IsNullOrWhiteSpace($env:SENTRY_AUTH_TOKEN)) {
+            $gradleTasks += ":desktopSentry:sentryUploadSourceBundleJava"
+          }
           & .\gradlew.bat `
-            :composeApp:packageReleaseMsi `
-            :desktopSentry:sentryUploadSourceBundleJava `
+            @gradleTasks `
             "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT" `
             "-Pcompose.desktop.packaging.checkJdkVendor=false" `
             --no-configuration-cache `
@@ -478,11 +480,11 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
         run: |
-          $msiRelativePath = "composeApp\build\compose\release-msis\Nuvio-Windows-x64-$env:RELEASE_VERSION.msi"
-          if (-not (Test-Path $msiRelativePath)) {
-            throw "Expected MSI was not produced: $msiRelativePath"
+          $msiFile = Get-ChildItem "composeApp\build\compose\release-msis" -Filter "*.msi" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($null -eq $msiFile) {
+            throw "Expected MSI was not produced in composeApp\build\compose\release-msis"
           }
-          $msiPath = (Resolve-Path $msiRelativePath).Path
+          $msiPath = $msiFile.FullName
           $extractDir = Join-Path $env:RUNNER_TEMP "nuvio-msi-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           $extractLog = Join-Path $env:RUNNER_TEMP "nuvio-msi-extract.log"
           New-Item -ItemType Directory -Path $extractDir | Out-Null
@@ -541,13 +543,13 @@ jobs:
             throw "The extracted MSI does not contain the bundled Java runtime."
           }
 
-          $manifestPath = "composeApp\build\compose\release-msis\Nuvio-Windows-x64-$env:RELEASE_VERSION-contents.txt"
+          $manifestPath = "composeApp\build\compose\release-msis\$($msiFile.BaseName)-contents.txt"
           $extractedFiles = Get-ChildItem $extractDir -Recurse -File | Sort-Object FullName
           $nativeEntries = $jarEntries `
             | Where-Object { $_ -like "native/windows/*" } `
             | Sort-Object
           $manifest = [Collections.Generic.List[string]]::new()
-          $manifest.Add("MSI=Nuvio-Windows-x64-$env:RELEASE_VERSION.msi")
+          $manifest.Add("MSI=$($msiFile.Name)")
           $manifest.Add("MSI_SHA256=$((Get-FileHash $msiPath -Algorithm SHA256).Hash.ToLowerInvariant())")
           $manifest.Add("MSI_SIGNATURE_STATUS=$((Get-AuthenticodeSignature $msiPath).Status)")
           $manifest.Add("EXTRACTED_FILE_COUNT=$($extractedFiles.Count)")
@@ -572,10 +574,10 @@ jobs:
       - name: Upload MSI
         uses: actions/upload-artifact@v7
         with:
-          name: nuvio-desktop-${{ needs.metadata.outputs.version }}-windows-x64
+          name: maxstream-desktop-${{ needs.metadata.outputs.version }}-windows-x64
           path: |
-            composeApp/build/compose/release-msis/Nuvio-Windows-x64-${{ needs.metadata.outputs.version }}.msi
-            composeApp/build/compose/release-msis/Nuvio-Windows-x64-${{ needs.metadata.outputs.version }}-contents.txt
+            composeApp/build/compose/release-msis/*.msi
+            composeApp/build/compose/release-msis/*-contents.txt
           if-no-files-found: error
           retention-days: 14
 
