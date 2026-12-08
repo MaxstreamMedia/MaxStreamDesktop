@@ -12,10 +12,10 @@ actual object AppUpdaterPlatform {
     actual val hasSingleUpdateChannel: Boolean = false
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
-        owner = "NuvioMedia",
-        repo = "NuvioMobile",
-        channelBranch = "cmp-rewrite",
-        userAgent = "NuvioMobile",
+        owner = "MaxstreamMedia",
+        repo = "MaxStreamDesktop",
+        channelBranch = "Dev",
+        userAgent = "MaxStreamDesktop",
     )
 
     actual val assetSelector: AppUpdateAssetSelector = AppUpdateAssetSelector(
