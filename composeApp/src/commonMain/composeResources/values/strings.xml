@@ -2711,4 +2711,6 @@
 <string name="window_menu_window">Window</string>
 <string name="window_menu_close">Close Window</string>
 <string name="window_menu_minimize">Minimize</string>
+<string name="settings_plan_title">MaxStream Plan</string>
+<string name="settings_plan_description">View your active plan, profile slots, and add-on access</string>
 </resources>
