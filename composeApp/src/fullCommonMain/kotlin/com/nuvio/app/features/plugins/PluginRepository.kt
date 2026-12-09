@@ -229,7 +229,7 @@ actual object PluginRepository {
     }
 
     private fun buildCandidateRepoUrls(rawUrl: String, normalizedManifestUrl: String): List<String> {
-        val clean = sanitizeScheme(rawUrl.trim()).substringBefore("#")
+        val clean = rawUrl.trim().substringBefore("#")
         val path = clean.substringBefore("?").trimEnd('/')
         val query = clean.substringAfter("?", "")
         val lastSegment = path.substringAfterLast('/')
