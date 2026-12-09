@@ -657,7 +657,8 @@ actual object PluginRepository {
     private fun ensureManifestSuffix(url: String): String {
         val path = url.substringBefore("?").trimEnd('/')
         val query = url.substringAfter("?", "")
-        val withSuffix = if (path.endsWith("/manifest.json")) path else "$path/manifest.json"
+        val lastSegment = path.substringAfterLast('/')
+        val withSuffix = if (lastSegment.endsWith(".json", ignoreCase = true)) path else "$path/manifest.json"
         val manifestUrl = if (query.isEmpty()) withSuffix else "$withSuffix?$query"
         return manifestUrl.encodeUnsafeHttpUrlCharacters()
     }
@@ -672,11 +673,7 @@ actual object PluginRepository {
         }
 
         val withoutFragment = normalizedScheme.substringBefore("#")
-        val query = withoutFragment.substringAfter("?", "")
-        val path = withoutFragment.substringBefore("?").trimEnd('/')
-        val manifestPath = if (path.endsWith("/manifest.json")) path else "$path/manifest.json"
-        val manifestUrl = if (query.isEmpty()) manifestPath else "$manifestPath?$query"
-        return manifestUrl.encodeUnsafeHttpUrlCharacters()
+        return ensureManifestSuffix(withoutFragment)
     }
 
     private fun resolveEffectiveProfileId(profileId: Int): Int =
