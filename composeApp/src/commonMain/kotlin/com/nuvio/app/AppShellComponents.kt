@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,6 +95,8 @@ import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.profiles.SidebarProfileSwitcherStack
+import com.nuvio.app.features.omni.OmniScreen
+import com.nuvio.app.features.omni.OmniStreamLink
 import com.nuvio.app.features.search.SearchScreen
 import com.nuvio.app.features.settings.NavBarStyle
 import com.nuvio.app.features.settings.SettingsScreen
@@ -174,6 +177,7 @@ internal data class AppTabActions(
     val onLibraryPosterLongClick: ((LibraryItem, LibrarySection) -> Unit)? = null,
     val onLibrarySectionViewAllClick: ((LibrarySection, LibrarySortOption) -> Unit)? = null,
     val onCloudFilePlay: ((CloudLibraryItem, CloudLibraryFile) -> Unit)? = null,
+    val onOmniPlayLink: ((title: String, link: OmniStreamLink, posterUrl: String?) -> Unit)? = null,
     val onConnectCloudClick: (() -> Unit)? = null,
     val onDownloadsClick: () -> Unit = {},
     val onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
@@ -270,6 +274,15 @@ internal fun AppTabHost(
                     onPosterLongClick = actions.onPosterLongClick,
                     searchFocusRequestCount = state.searchFocusRequestCount,
                     scrollToTopRequests = requests.searchScrollToTopRequests,
+                )
+            }
+
+            AppScreenTab.Omni -> {
+                OmniScreen(
+                    onPlayLink = { title, link, poster ->
+                        actions.onOmniPlayLink?.invoke(title, link, poster)
+                    },
+                    modifier = contentModifier,
                 )
             }
 
@@ -567,6 +580,29 @@ internal fun TabletFloatingTopBar(
                         },
                     )
                     TabletTopPillItem(
+                        label = "Omni",
+                        selected = selectedTab == AppScreenTab.Omni,
+                        focusId = "top_nav_omni",
+                        onClick = { onTabSelected(AppScreenTab.Omni) },
+                        labelFraction = labelFraction,
+                        pillHeight = pillHeight,
+                        expandedHorizontalPadding = expandedHorizontalPadding,
+                        collapsedHorizontalPadding = iconCollapsedPadding,
+                        textStyle = labelTextStyle,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Explore,
+                                contentDescription = "Omni",
+                                modifier = Modifier.size(navIconSize),
+                                tint = if (selectedTab == AppScreenTab.Omni) {
+                                    tokens.colors.textPrimary
+                                } else {
+                                    Color.White.copy(alpha = 0.70f)
+                                },
+                            )
+                        },
+                    )
+                    TabletTopPillItem(
                         label = stringResource(Res.string.compose_nav_library),
                         selected = selectedTab == AppScreenTab.Library,
                         focusId = "top_nav_library",
@@ -839,6 +875,20 @@ internal fun DesktopHoverSidebar(
                     Icon(
                         painter = painterResource(Res.drawable.sidebar_search),
                         contentDescription = stringResource(Res.string.compose_nav_search),
+                        modifier = Modifier.size(DesktopSidebarIconSize),
+                        tint = color,
+                    )
+                }
+                DesktopSidebarItem(
+                    id = "sidebar_omni",
+                    label = "Omni",
+                    selected = selectedTab == AppScreenTab.Omni,
+                    expanded = sidebarExpanded,
+                    onClick = { selectTab(AppScreenTab.Omni) },
+                ) { color ->
+                    Icon(
+                        imageVector = Icons.Rounded.Explore,
+                        contentDescription = "Omni",
                         modifier = Modifier.size(DesktopSidebarIconSize),
                         tint = color,
                     )
