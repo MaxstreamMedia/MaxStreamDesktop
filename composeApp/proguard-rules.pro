@@ -16,7 +16,10 @@
 -keep class io.ktor.** { *; }
 -dontwarn io.ktor.**
 
-# Keep @Serializable generated serializers.
+# Keep @Serializable generated serializers and runtime serialization classes.
+-keep class kotlinx.serialization.** { *; }
+-keep interface kotlinx.serialization.** { *; }
+-keepclassmembers class kotlinx.serialization.** { *; }
 -keepclassmembers class * {
     kotlinx.serialization.KSerializer serializer(...);
 }
