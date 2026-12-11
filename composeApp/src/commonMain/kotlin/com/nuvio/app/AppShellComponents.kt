@@ -580,29 +580,6 @@ internal fun TabletFloatingTopBar(
                         },
                     )
                     TabletTopPillItem(
-                        label = "Omni",
-                        selected = selectedTab == AppScreenTab.Omni,
-                        focusId = "top_nav_omni",
-                        onClick = { onTabSelected(AppScreenTab.Omni) },
-                        labelFraction = labelFraction,
-                        pillHeight = pillHeight,
-                        expandedHorizontalPadding = expandedHorizontalPadding,
-                        collapsedHorizontalPadding = iconCollapsedPadding,
-                        textStyle = labelTextStyle,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Explore,
-                                contentDescription = "Omni",
-                                modifier = Modifier.size(navIconSize),
-                                tint = if (selectedTab == AppScreenTab.Omni) {
-                                    tokens.colors.textPrimary
-                                } else {
-                                    Color.White.copy(alpha = 0.70f)
-                                },
-                            )
-                        },
-                    )
-                    TabletTopPillItem(
                         label = stringResource(Res.string.compose_nav_library),
                         selected = selectedTab == AppScreenTab.Library,
                         focusId = "top_nav_library",
@@ -790,7 +767,7 @@ internal fun DesktopHoverSidebar(
             } else {
                 0.dp
             }
-            val navColumnHeight = DesktopSidebarItemHeight * AppScreenTab.entries.size
+            val navColumnHeight = DesktopSidebarItemHeight * (AppScreenTab.entries.size - 1)
             val centeredNavTop = ((maxHeight - navColumnHeight) / 2).coerceAtLeast(0.dp)
             val availableNavOffset = (maxHeight - navColumnHeight - centeredNavTop).coerceAtLeast(0.dp)
             val navColumnOffset = (minNavTop - centeredNavTop)
@@ -875,20 +852,6 @@ internal fun DesktopHoverSidebar(
                     Icon(
                         painter = painterResource(Res.drawable.sidebar_search),
                         contentDescription = stringResource(Res.string.compose_nav_search),
-                        modifier = Modifier.size(DesktopSidebarIconSize),
-                        tint = color,
-                    )
-                }
-                DesktopSidebarItem(
-                    id = "sidebar_omni",
-                    label = "Omni",
-                    selected = selectedTab == AppScreenTab.Omni,
-                    expanded = sidebarExpanded,
-                    onClick = { selectTab(AppScreenTab.Omni) },
-                ) { color ->
-                    Icon(
-                        imageVector = Icons.Rounded.Explore,
-                        contentDescription = "Omni",
                         modifier = Modifier.size(DesktopSidebarIconSize),
                         tint = color,
                     )
