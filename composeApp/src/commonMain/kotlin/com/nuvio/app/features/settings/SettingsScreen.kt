@@ -74,6 +74,7 @@ import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.isLiquidGlassNativeTabBarSupported
 import com.nuvio.app.features.addons.AddonListRow
+import com.nuvio.app.core.billing.EntitlementRepository
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import com.nuvio.app.features.details.MetaScreenSettingsUiState
@@ -266,6 +267,8 @@ fun SettingsScreen(
             EpisodeReleaseNotificationsRepository.ensureLoaded()
             EpisodeReleaseNotificationsRepository.uiState
         }.collectAsStateWithLifecycle()
+        val entitlement by EntitlementRepository.entitlement.collectAsStateWithLifecycle()
+        val isAdmin = entitlement.isAdmin
         val profileSettingsState by remember {
             ProfileRepository.state
         }.collectAsStateWithLifecycle()
@@ -698,6 +701,7 @@ private fun MobileSettingsScreen(
                             onSwitchProfileClick = onSwitchProfile,
                             onWatchPartyClick = watchPartyRowClick,
                             showNotificationsEntry = AppFeaturePolicy.notificationsEnabled,
+                            isAdmin = isAdmin,
                         )
                     }
                 }
@@ -766,7 +770,7 @@ private fun MobileSettingsScreen(
                     onLicensesAttributionsClick = onLicensesAttributionsClick,
                     onCheckForUpdatesClick = onCheckForUpdatesClick,
                     onTestUpdateBannerClick = onTestUpdateBannerClick,
-                    showSupportersContributorsPage = AppFeaturePolicy.supportersContributorsPageEnabled,
+                    showSupportersContributorsPage = isAdmin && AppFeaturePolicy.supportersContributorsPageEnabled,
                 )
                 SettingsPage.Advanced -> advancedSettingsContent(
                     isTablet = false,
@@ -1146,6 +1150,7 @@ private fun TabletSettingsScreen(
                                     onSwitchProfileClick = onSwitchProfile,
                                     onWatchPartyClick = watchPartyRowClick,
                                     showNotificationsEntry = AppFeaturePolicy.notificationsEnabled,
+                                    isAdmin = isAdmin,
                                     category = activeCategory,
                                 )
                             }
@@ -1215,7 +1220,7 @@ private fun TabletSettingsScreen(
                             onLicensesAttributionsClick = { openInlinePage(SettingsPage.LicensesAttributions) },
                             onCheckForUpdatesClick = onCheckForUpdatesClick,
                             onTestUpdateBannerClick = onTestUpdateBannerClick,
-                            showSupportersContributorsPage = AppFeaturePolicy.supportersContributorsPageEnabled,
+                            showSupportersContributorsPage = isAdmin && AppFeaturePolicy.supportersContributorsPageEnabled,
                         )
                         SettingsPage.Advanced -> advancedSettingsContent(
                             isTablet = true,

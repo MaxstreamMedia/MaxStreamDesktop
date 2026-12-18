@@ -15,9 +15,12 @@ internal fun LazyListScope.settingsRootContent(
     onSwitchProfileClick: (() -> Unit)? = null,
     onWatchPartyClick: (() -> Unit)? = null,
     showNotificationsEntry: Boolean = true,
+    isAdmin: Boolean = false,
     category: SettingsCategory? = null,
 ) {
-    SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->
+    SettingsCategory.entries
+        .filter { (category == null || it == category) && (isAdmin || it != SettingsCategory.Services) }
+        .forEach { group ->
         item(key = group.name) {
             SettingsGroup(isTablet = isTablet) {
                 when (group) {
@@ -63,22 +66,26 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Layout,
-                            description = Res.string.compose_settings_root_layout_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
+                        if (isAdmin) {
+                            SettingsGroupDivider(isTablet = isTablet)
+                            SettingsPageRow(
+                                page = SettingsPage.Layout,
+                                description = Res.string.compose_settings_root_layout_description,
+                                isTablet = isTablet,
+                                onPageClick = onPageClick,
+                            )
+                        }
                     }
                     SettingsCategory.Watch -> {
-                        SettingsPageRow(
-                            page = SettingsPage.ContentDiscovery,
-                            description = Res.string.compose_settings_root_content_discovery_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
+                        if (isAdmin) {
+                            SettingsPageRow(
+                                page = SettingsPage.ContentDiscovery,
+                                description = Res.string.compose_settings_root_content_discovery_description,
+                                isTablet = isTablet,
+                                onPageClick = onPageClick,
+                            )
+                            SettingsGroupDivider(isTablet = isTablet)
+                        }
                         SettingsPageRow(
                             page = SettingsPage.Playback,
                             description = Res.string.settings_playback_subtitle,
@@ -111,13 +118,15 @@ internal fun LazyListScope.settingsRootContent(
                             )
                             SettingsGroupDivider(isTablet = isTablet)
                         }
-                        SettingsPageRow(
-                            page = SettingsPage.Advanced,
-                            description = Res.string.compose_settings_root_advanced_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
+                        if (isAdmin) {
+                            SettingsPageRow(
+                                page = SettingsPage.Advanced,
+                                description = Res.string.compose_settings_root_advanced_description,
+                                isTablet = isTablet,
+                                onPageClick = onPageClick,
+                            )
+                            SettingsGroupDivider(isTablet = isTablet)
+                        }
                         SettingsPageRow(
                             page = SettingsPage.About,
                             description = Res.string.compose_settings_root_about_description,
