@@ -797,33 +797,6 @@ private fun AuthForm(
             onToggleAuthMode = onToggleAuthMode,
         )
 
-        Spacer(modifier = Modifier.height(metrics.dividerTop))
-
-        AuthDivider(scale = scale)
-
-        Spacer(modifier = Modifier.height(metrics.secondaryTop))
-
-        if (!isSignUp && deviceLinkEnabled) {
-            DeviceLinkAuthSection(
-                state = deviceLinkAuthState,
-                enabled = !isLoading,
-                height = metrics.secondaryHeight,
-                scale = scale,
-                onStart = onStartDeviceLink,
-                onCancel = onCancelDeviceLink,
-            )
-
-            Spacer(modifier = Modifier.height(14.dp * scale))
-        }
-
-        AuthSecondaryButton(
-            text = stringResource(Res.string.compose_auth_continue_without_account),
-            enabled = !isLoading,
-            height = metrics.secondaryHeight,
-            scale = scale,
-            onClick = onContinueWithoutAccount,
-        )
-
         Spacer(modifier = Modifier.height(14.dp))
 
         Text(
