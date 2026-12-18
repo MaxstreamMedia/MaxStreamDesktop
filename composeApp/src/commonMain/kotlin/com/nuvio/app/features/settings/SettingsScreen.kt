@@ -267,8 +267,6 @@ fun SettingsScreen(
             EpisodeReleaseNotificationsRepository.ensureLoaded()
             EpisodeReleaseNotificationsRepository.uiState
         }.collectAsStateWithLifecycle()
-        val entitlement by EntitlementRepository.entitlement.collectAsStateWithLifecycle()
-        val isAdmin = entitlement.isAdmin
         val profileSettingsState by remember {
             ProfileRepository.state
         }.collectAsStateWithLifecycle()
@@ -587,6 +585,7 @@ private fun MobileSettingsScreen(
     onWatchPartyClick: () -> Unit = {},
 ) {
     val saveableStateHolder = rememberSaveableStateHolder()
+    val isAdmin = EntitlementRepository.entitlement.collectAsStateWithLifecycle().value.isAdmin
     saveableStateHolder.SaveableStateProvider(page.name) {
         var settingsSearchQuery by rememberSaveable { mutableStateOf("") }
         var rootSearchVisible by rememberSaveable { mutableStateOf(false) }
@@ -1036,6 +1035,7 @@ private fun TabletSettingsScreen(
         }
 
         saveableStateHolder.SaveableStateProvider(page.name) {
+            val isAdmin = EntitlementRepository.entitlement.collectAsStateWithLifecycle().value.isAdmin
             var settingsSearchQuery by rememberSaveable { mutableStateOf("") }
             var rootSearchVisible by rememberSaveable { mutableStateOf(false) }
             var rootSearchRevealAnimating by rememberSaveable { mutableStateOf(false) }
