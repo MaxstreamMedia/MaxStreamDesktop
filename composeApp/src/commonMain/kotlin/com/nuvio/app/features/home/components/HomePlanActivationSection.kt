@@ -1,19 +1,13 @@
 package com.nuvio.app.features.home.components
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,10 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,7 +28,6 @@ import com.nuvio.app.core.billing.EntitlementRepository
 import com.nuvio.app.core.ui.NuvioInfoBadge
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioSurfaceCard
-import com.nuvio.app.core.ui.encodeQrMatrix
 
 private data class HomePlanOption(
     val code: String,
@@ -149,8 +138,6 @@ fun HomePlanActivationSection(
     }
 
     selectedPlan?.let { plan ->
-        val upiUri = "upi://pay?pa=8239983037@mbk&pn=Abhishek%20Sharma&am=${plan.amountInr}&cu=INR&tn=MaxStream%20${plan.code}"
-        val matrix = remember(upiUri) { encodeQrMatrix(upiUri) }
         AlertDialog(
             onDismissRequest = { selectedPlan = null },
             title = { Text("Activate ${plan.title} (${plan.price})") },
@@ -160,34 +147,9 @@ fun HomePlanActivationSection(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (matrix != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(190.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-                                .padding(12.dp),
-                        ) {
-                            Canvas(modifier = Modifier.matchParentSize()) {
-                                val cell = size.width / matrix.size.toFloat()
-                                for (y in matrix.indices) {
-                                    for (x in matrix.indices) {
-                                        if (matrix[y][x]) {
-                                            drawRect(
-                                                color = Color.Black,
-                                                topLeft = Offset(x * cell, y * cell),
-                                                size = Size(cell + 0.5f, cell + 0.5f),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                     Text(
-                        text = "Scan with any UPI app or pay to 8239983037@mbk",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "Pay ${plan.price} via UPI to 8239983037@mbk (Abhishek Sharma)",
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     NuvioPrimaryButton(
                         text = "Pay ${plan.price} via UPI",
