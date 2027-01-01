@@ -1692,8 +1692,13 @@ internal fun MainAppContent(
                             )
                         },
                         onBack = {
-                            if (selectedTab != AppScreenTab.Home) {
-                                activateTab(AppScreenTab.Home)
+                            val landingTab = resolveLandingTab(
+                                AppScreenTab.Home,
+                                com.nuvio.app.features.omni.OmniBridge.isSupported &&
+                                    com.nuvio.app.features.omni.OmniBridge.listProviders().isNotEmpty(),
+                            )
+                            if (selectedTab != landingTab) {
+                                activateTab(landingTab)
                             } else {
                                 showExitConfirmation = !showExitConfirmation
                             }
@@ -1702,7 +1707,12 @@ internal fun MainAppContent(
                         onProfileSelected = { profile ->
                             profileSwitchLoading = true
                             NativeTabBridge.publishTabBarVisible(false)
-                            activateTab(AppScreenTab.Home)
+                            val landingTab = resolveLandingTab(
+                                AppScreenTab.Home,
+                                com.nuvio.app.features.omni.OmniBridge.isSupported &&
+                                    com.nuvio.app.features.omni.OmniBridge.listProviders().isNotEmpty(),
+                            )
+                            activateTab(landingTab)
                             coroutineScope.launch {
                                 try {
                                     ProfileRepository.switchToProfile(profile.profileIndex)
@@ -2332,6 +2342,6 @@ internal fun MainAppContent(
 private fun AppRoute?.drawsUnderVerticalBar(selectedTab: AppScreenTab): Boolean =
     when (this) {
         is DetailRoute, is StreamRoute, is PlayerRoute -> true
-        is TabsRoute -> selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Library
+        is TabsRoute -> selectedTab == AppScreenTab.Home || selectedTab == AppScreenTab.Omni || selectedTab == AppScreenTab.Library
         else -> false
     }

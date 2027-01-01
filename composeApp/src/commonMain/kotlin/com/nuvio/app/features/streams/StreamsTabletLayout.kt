@@ -286,6 +286,7 @@ internal fun TabletStreamsLayout(
 
                     StreamList(
                         uiState = uiState,
+                        allowFourK = true,
                         debridEnabled = debridEnabled,
                         appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
                         onStreamSelected = onStreamSelected,
@@ -465,6 +466,7 @@ private fun LegacyTabletStreamsLayout(
 
                             StreamList(
                                 uiState = uiState,
+                                allowFourK = true,
                                 debridEnabled = debridEnabled,
                                 appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
                                 onStreamSelected = onStreamSelected,

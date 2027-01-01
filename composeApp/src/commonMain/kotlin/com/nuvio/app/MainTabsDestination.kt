@@ -47,6 +47,7 @@ import com.nuvio.app.core.ui.FloatingNavigationItem
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.rememberNuvioNavBarScrollState
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import com.nuvio.app.features.omni.OmniBridge
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.settings.DesktopNavigationLayout
@@ -126,53 +127,94 @@ internal fun MainTabsDestination(
         }
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
         var isTopProfileSwitcherOpen by remember { mutableStateOf(false) }
+        var omniAvailable by remember { mutableStateOf(false) }
+        var hasAutoSwitchedToOmni by remember { mutableStateOf(false) }
+        LaunchedEffect(selectedTab) {
+            val available = OmniBridge.isSupported && OmniBridge.listProviders().isNotEmpty()
+            omniAvailable = available
+            if (available && !hasAutoSwitchedToOmni && selectedTab == AppScreenTab.Home) {
+                hasAutoSwitchedToOmni = true
+                onTabSelected(AppScreenTab.Omni)
+            } else if (!available && selectedTab == AppScreenTab.Omni) {
+                onTabSelected(AppScreenTab.Home)
+            }
+        }
         val needsFloatingNavigationItems = useDesktopTopBar ||
             (isTabletLayout && !useNativeBottomTabs && !isDesktop) ||
             (!isDesktop && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC)
         val floatingNavigationItems = if (needsFloatingNavigationItems) {
-            listOf(
-                FloatingNavigationItem(
-                    selected = selectedTab == AppScreenTab.Home,
-                    onClick = { onTabSelected(AppScreenTab.Home) },
-                    icon = Icons.Filled.Home,
-                    label = stringResource(Res.string.compose_nav_home),
-                ),
-                FloatingNavigationItem(
-                    selected = selectedTab == AppScreenTab.Search,
-                    onClick = { onTabSelected(AppScreenTab.Search) },
-                    drawable = Res.drawable.sidebar_search,
-                    label = stringResource(Res.string.compose_nav_search),
-                ),
-                FloatingNavigationItem(
-                    selected = selectedTab == AppScreenTab.Omni,
-                    onClick = { onTabSelected(AppScreenTab.Omni) },
-                    icon = Icons.Rounded.Explore,
-                    label = "Omni",
-                ),
-                FloatingNavigationItem(
-                    selected = selectedTab == AppScreenTab.Library,
-                    onClick = { onTabSelected(AppScreenTab.Library) },
-                    drawable = Res.drawable.sidebar_library,
-                    label = stringResource(Res.string.compose_nav_library),
-                ),
-                FloatingNavigationItem(
-                    selected = selectedTab == AppScreenTab.Settings,
-                    onClick = { onTabSelected(AppScreenTab.Settings) },
-                    label = stringResource(if (isDesktop) Res.string.compose_nav_settings else Res.string.compose_nav_profile),
-                    content = { onClick ->
-                        ProfileSwitcherTab(
-                            selected = selectedTab == AppScreenTab.Settings,
-                            onClick = onClick,
-                            onProfileSelected = onProfileSelected,
-                            onAddProfileRequested = onAddProfileRequested,
-                            hazeState = navBarHazeState,
-                            onPopupStateChanged = { isTopProfileSwitcherOpen = it },
-                            avatarSize = if (isDesktop && screenWidth < 800.dp) 26 else if (isDesktop && screenWidth > 1600.dp) 30 else 28,
-                            popupBelowAnchor = isDesktop || isTabletLayout,
+            buildList {
+                if (omniAvailable) {
+                    add(
+                        FloatingNavigationItem(
+                            selected = selectedTab == AppScreenTab.Omni,
+                            onClick = { onTabSelected(AppScreenTab.Omni) },
+                            icon = Icons.Filled.Home,
+                            label = "Omni Hub",
                         )
-                    },
-                ),
-            )
+                    )
+                    add(
+                        FloatingNavigationItem(
+                            selected = selectedTab == AppScreenTab.Search,
+                            onClick = { onTabSelected(AppScreenTab.Search) },
+                            drawable = Res.drawable.sidebar_search,
+                            label = stringResource(Res.string.compose_nav_search),
+                        )
+                    )
+                    add(
+                        FloatingNavigationItem(
+                            selected = selectedTab == AppScreenTab.Home,
+                            onClick = { onTabSelected(AppScreenTab.Home) },
+                            icon = Icons.Rounded.Explore,
+                            label = stringResource(Res.string.compose_nav_home),
+                        )
+                    )
+                } else {
+                    add(
+                        FloatingNavigationItem(
+                            selected = selectedTab == AppScreenTab.Home,
+                            onClick = { onTabSelected(AppScreenTab.Home) },
+                            icon = Icons.Filled.Home,
+                            label = stringResource(Res.string.compose_nav_home),
+                        )
+                    )
+                    add(
+                        FloatingNavigationItem(
+                            selected = selectedTab == AppScreenTab.Search,
+                            onClick = { onTabSelected(AppScreenTab.Search) },
+                            drawable = Res.drawable.sidebar_search,
+                            label = stringResource(Res.string.compose_nav_search),
+                        )
+                    )
+                }
+                add(
+                    FloatingNavigationItem(
+                        selected = selectedTab == AppScreenTab.Library,
+                        onClick = { onTabSelected(AppScreenTab.Library) },
+                        drawable = Res.drawable.sidebar_library,
+                        label = stringResource(Res.string.compose_nav_library),
+                    )
+                )
+                add(
+                    FloatingNavigationItem(
+                        selected = selectedTab == AppScreenTab.Settings,
+                        onClick = { onTabSelected(AppScreenTab.Settings) },
+                        label = stringResource(if (isDesktop) Res.string.compose_nav_settings else Res.string.compose_nav_profile),
+                        content = { onClick ->
+                            ProfileSwitcherTab(
+                                selected = selectedTab == AppScreenTab.Settings,
+                                onClick = onClick,
+                                onProfileSelected = onProfileSelected,
+                                onAddProfileRequested = onAddProfileRequested,
+                                hazeState = navBarHazeState,
+                                onPopupStateChanged = { isTopProfileSwitcherOpen = it },
+                                avatarSize = if (isDesktop && screenWidth < 800.dp) 26 else if (isDesktop && screenWidth > 1600.dp) 30 else 28,
+                                popupBelowAnchor = isDesktop || isTabletLayout,
+                            )
+                        },
+                    )
+                )
+            }
         } else {
             emptyList()
         }
@@ -186,24 +228,39 @@ internal fun MainTabsDestination(
             bottomBar = {
                 if (!isDesktop && !isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
                     NuvioClassicNavigationBar {
-                        NavItem(
-                            selected = selectedTab == AppScreenTab.Home,
-                            onClick = { onTabSelected(AppScreenTab.Home) },
-                            icon = Icons.Filled.Home,
-                            contentDescription = stringResource(Res.string.compose_nav_home),
-                        )
-                        NavItem(
-                            selected = selectedTab == AppScreenTab.Search,
-                            onClick = { onTabSelected(AppScreenTab.Search) },
-                            icon = Res.drawable.sidebar_search,
-                            contentDescription = stringResource(Res.string.compose_nav_search),
-                        )
-                        NavItem(
-                            selected = selectedTab == AppScreenTab.Omni,
-                            onClick = { onTabSelected(AppScreenTab.Omni) },
-                            icon = Icons.Rounded.Explore,
-                            contentDescription = "Omni",
-                        )
+                        if (omniAvailable) {
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Omni,
+                                onClick = { onTabSelected(AppScreenTab.Omni) },
+                                icon = Icons.Filled.Home,
+                                contentDescription = "Omni Hub",
+                            )
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Search,
+                                onClick = { onTabSelected(AppScreenTab.Search) },
+                                icon = Res.drawable.sidebar_search,
+                                contentDescription = stringResource(Res.string.compose_nav_search),
+                            )
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Home,
+                                onClick = { onTabSelected(AppScreenTab.Home) },
+                                icon = Icons.Rounded.Explore,
+                                contentDescription = stringResource(Res.string.compose_nav_home),
+                            )
+                        } else {
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Home,
+                                onClick = { onTabSelected(AppScreenTab.Home) },
+                                icon = Icons.Filled.Home,
+                                contentDescription = stringResource(Res.string.compose_nav_home),
+                            )
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Search,
+                                onClick = { onTabSelected(AppScreenTab.Search) },
+                                icon = Res.drawable.sidebar_search,
+                                contentDescription = stringResource(Res.string.compose_nav_search),
+                            )
+                        }
                         NavItem(
                             selected = selectedTab == AppScreenTab.Library,
                             onClick = { onTabSelected(AppScreenTab.Library) },
@@ -268,6 +325,7 @@ internal fun MainTabsDestination(
                     DesktopHoverSidebarHost(
                         selectedTab = selectedTab,
                         navBarStyleSetting = navBarStyleSetting,
+                        omniAvailable = omniAvailable,
                         onTabSelected = onTabSelected,
                         onProfileSelected = onProfileSelected,
                         onAddProfileRequested = onAddProfileRequested,
@@ -283,6 +341,7 @@ internal fun MainTabsDestination(
                         onAddProfileRequested = onAddProfileRequested,
                         navBarStyleSetting = navBarStyleSetting,
                         isHeroEnabled = homeCatalogSettingsUiState.heroEnabled,
+                        omniAvailable = omniAvailable,
                         hazeState = navBarHazeState,
                         scrollState = navBarScrollState,
                         windowWidth = screenWidth,
@@ -346,6 +405,7 @@ internal fun MainTabsDestination(
 private fun DesktopHoverSidebarHost(
     selectedTab: AppScreenTab,
     navBarStyleSetting: NavBarStyle,
+    omniAvailable: Boolean = false,
     onTabSelected: (AppScreenTab) -> Unit,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
@@ -372,6 +432,7 @@ private fun DesktopHoverSidebarHost(
         onTabSelected = onTabSelected,
         onProfileSelected = onProfileSelected,
         onAddProfileRequested = onAddProfileRequested,
+        omniAvailable = omniAvailable,
         sidebarExpanded = isSidebarExpanded,
         sidebarWidth = animatedSidebarWidth,
         hoverSource = sidebarHoverSource,

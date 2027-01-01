@@ -88,9 +88,19 @@ import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeHeroSection
+import com.nuvio.app.features.settings.PlayerSettingsRepository
+import com.nuvio.app.features.streams.AddonStreamGroup
+import com.nuvio.app.features.streams.DEFAULT_MAX_TOTAL_CURATED_LINKS
+import com.nuvio.app.features.streams.FOUR_K_DISCLAIMER_MESSAGE
+import com.nuvio.app.features.streams.LanguageFilterRow
+import com.nuvio.app.features.streams.ONLY_FOUR_K_MOBILE_MESSAGE
 import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
 import com.nuvio.app.features.streams.StreamCard
 import com.nuvio.app.features.streams.StreamItem
+import com.nuvio.app.features.streams.StreamLanguageOption
+import com.nuvio.app.features.streams.collectAvailableLanguageCounts
+import com.nuvio.app.features.streams.curateStreamGroups
+import com.nuvio.app.isDesktop
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -706,40 +716,128 @@ fun OmniScreen(
                                 Text("Finding sources...")
                             }
                         } else if (streamLinks.isNotEmpty()) {
-                            Text(
-                                text = "Sources (${streamLinks.size})",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            LazyColumn(
-                                modifier = Modifier.height(260.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            var selectedLanguageFilter by remember(streamLinks) { mutableStateOf<StreamLanguageOption?>(null) }
+                            var showAllOmniLinks by remember(streamLinks, selectedLanguageFilter) { mutableStateOf(false) }
+                            val playerSettings by remember {
+                                PlayerSettingsRepository.ensureLoaded()
+                                PlayerSettingsRepository.uiState
+                            }.collectAsStateWithLifecycle()
+                            val streamPairs = remember(streamLinks, selectedServerLabel, currentItem.scraperId) {
+                                streamLinks.map { link ->
+                                    StreamItem(
+                                        name = link.quality.ifBlank { selectedServerLabel },
+                                        title = link.name,
+                                        description = "",
+                                        url = link.url,
+                                        addonName = selectedServerLabel,
+                                        addonId = currentItem.scraperId,
+                                    ) to link
+                                }
+                            }
+                            val linkByUrl = remember(streamPairs) {
+                                streamPairs.associate { (item, link) -> (item.url ?: item.title.orEmpty()) to link }
+                            }
+                            val rawGroups = remember(streamPairs, selectedServerLabel, currentItem.scraperId) {
+                                listOf(
+                                    AddonStreamGroup(
+                                        addonId = currentItem.scraperId,
+                                        addonName = selectedServerLabel,
+                                        streams = streamPairs.map { it.first },
+                                        isLoading = false,
+                                    )
+                                )
+                            }
+                            val languageCounts = remember(rawGroups) {
+                                collectAvailableLanguageCounts(rawGroups)
+                            }
+                            androidx.compose.foundation.layout.BoxWithConstraints(
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
-                                items(streamLinks, key = { "${it.url}_${it.name}" }) { link ->
-                                    val streamItem = remember(link, selectedServerLabel) {
-                                        StreamItem(
-                                            name = link.quality.ifBlank { selectedServerLabel },
-                                            title = link.name,
-                                            description = "",
-                                            url = link.url,
-                                            addonName = selectedServerLabel,
-                                            addonId = currentItem.scraperId,
+                                val allowFourK = isDesktop || maxWidth >= 768.dp
+                                val curation = remember(
+                                    rawGroups,
+                                    selectedLanguageFilter,
+                                    playerSettings.preferredAudioLanguage,
+                                    playerSettings.secondaryPreferredAudioLanguage,
+                                    allowFourK,
+                                    showAllOmniLinks,
+                                ) {
+                                    curateStreamGroups(
+                                        groups = rawGroups,
+                                        selectedLanguage = selectedLanguageFilter,
+                                        preferredAudioCode = playerSettings.preferredAudioLanguage,
+                                        secondaryAudioCode = playerSettings.secondaryPreferredAudioLanguage,
+                                        allowFourK = allowFourK,
+                                        expanded = showAllOmniLinks,
+                                    )
+                                }
+                                val visibleStreams = remember(curation) {
+                                    curation.groups.flatMap { it.streams }
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "Sources (${curation.visibleCount}/${curation.totalAvailableCount})",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    LanguageFilterRow(
+                                        languageCounts = languageCounts,
+                                        selectedLanguage = selectedLanguageFilter,
+                                        onLanguageSelected = { selectedLanguageFilter = it },
+                                        contentPadding = PaddingValues(vertical = 2.dp),
+                                    )
+                                    if (curation.onlyFourKFallback) {
+                                        Text(
+                                            text = ONLY_FOUR_K_MOBILE_MESSAGE,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    } else if (allowFourK && curation.hasFourKVisible) {
+                                        Text(
+                                            text = FOUR_K_DISCLAIMER_MESSAGE,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
-                                    StreamCard(
-                                        stream = streamItem,
-                                        enabled = true,
-                                        appendInstantServiceToDefaultName = false,
-                                        showFileSizeBadges = streamBadgeSettings.showFileSizeBadges,
-                                        showAddonLogo = streamBadgeSettings.showAddonLogo,
-                                        badgePlacement = streamBadgeSettings.badgePlacement,
-                                        onClick = {
-                                            val playTitle = detail?.title ?: currentItem.title
-                                            val playPoster = detail?.posterUrl ?: currentItem.posterUrl
-                                            activeItem = null
-                                            onPlayLink(playTitle, link, playPoster)
-                                        },
-                                    )
+                                    LazyColumn(
+                                        modifier = Modifier.height(260.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        items(visibleStreams, key = { "${it.url}_${it.title}" }) { streamItem ->
+                                            val link = linkByUrl[streamItem.url ?: streamItem.title.orEmpty()] ?: return@items
+                                            StreamCard(
+                                                stream = streamItem,
+                                                enabled = true,
+                                                appendInstantServiceToDefaultName = false,
+                                                showFileSizeBadges = streamBadgeSettings.showFileSizeBadges,
+                                                showAddonLogo = streamBadgeSettings.showAddonLogo,
+                                                badgePlacement = streamBadgeSettings.badgePlacement,
+                                                onClick = {
+                                                    val playTitle = detail?.title ?: currentItem.title
+                                                    val playPoster = detail?.posterUrl ?: currentItem.posterUrl
+                                                    activeItem = null
+                                                    onPlayLink(playTitle, link, playPoster)
+                                                },
+                                            )
+                                        }
+                                        if (curation.hiddenCount > 0 || (showAllOmniLinks && curation.totalAvailableCount > DEFAULT_MAX_TOTAL_CURATED_LINKS)) {
+                                            item(key = "desktop_omni_toggle_all_links") {
+                                                androidx.compose.material3.TextButton(
+                                                    onClick = { showAllOmniLinks = !showAllOmniLinks },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                ) {
+                                                    Text(
+                                                        text = if (showAllOmniLinks) {
+                                                            "Show fewer links"
+                                                        } else {
+                                                            "Show all links (${curation.totalAvailableCount})"
+                                                        },
+                                                        fontWeight = FontWeight.SemiBold,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

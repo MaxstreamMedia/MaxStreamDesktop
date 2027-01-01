@@ -342,6 +342,7 @@ internal fun TabletFloatingTopBar(
     onAddProfileRequested: () -> Unit,
     navBarStyleSetting: NavBarStyle = NavBarStyle.ADAPTIVE,
     isHeroEnabled: Boolean = true,
+    omniAvailable: Boolean = false,
     hazeState: HazeState? = null,
     scrollState: NuvioNavBarScrollState? = null,
     windowWidth: Dp? = null,
@@ -533,29 +534,55 @@ internal fun TabletFloatingTopBar(
                     horizontalArrangement = Arrangement.spacedBy(itemSpacing),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TabletTopPillItem(
-                        label = stringResource(Res.string.compose_nav_home),
-                        selected = selectedTab == AppScreenTab.Home,
-                        focusId = "top_nav_home",
-                        onClick = { onTabSelected(AppScreenTab.Home) },
-                        labelFraction = labelFraction,
-                        pillHeight = pillHeight,
-                        expandedHorizontalPadding = expandedHorizontalPadding,
-                        collapsedHorizontalPadding = iconCollapsedPadding,
-                        textStyle = labelTextStyle,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Filled.Home,
-                                contentDescription = stringResource(Res.string.compose_nav_home),
-                                modifier = Modifier.size(navIconSize),
-                                tint = if (selectedTab == AppScreenTab.Home) {
-                                    tokens.colors.textPrimary
-                                } else {
-                                    Color.White.copy(alpha = 0.70f)
-                                },
-                            )
-                        },
-                    )
+                    if (omniAvailable) {
+                        TabletTopPillItem(
+                            label = "Omni Hub",
+                            selected = selectedTab == AppScreenTab.Omni,
+                            focusId = "top_nav_omni",
+                            onClick = { onTabSelected(AppScreenTab.Omni) },
+                            labelFraction = labelFraction,
+                            pillHeight = pillHeight,
+                            expandedHorizontalPadding = expandedHorizontalPadding,
+                            collapsedHorizontalPadding = iconCollapsedPadding,
+                            textStyle = labelTextStyle,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Home,
+                                    contentDescription = "Omni Hub",
+                                    modifier = Modifier.size(navIconSize),
+                                    tint = if (selectedTab == AppScreenTab.Omni) {
+                                        tokens.colors.textPrimary
+                                    } else {
+                                        Color.White.copy(alpha = 0.70f)
+                                    },
+                                )
+                            },
+                        )
+                    } else {
+                        TabletTopPillItem(
+                            label = stringResource(Res.string.compose_nav_home),
+                            selected = selectedTab == AppScreenTab.Home,
+                            focusId = "top_nav_home",
+                            onClick = { onTabSelected(AppScreenTab.Home) },
+                            labelFraction = labelFraction,
+                            pillHeight = pillHeight,
+                            expandedHorizontalPadding = expandedHorizontalPadding,
+                            collapsedHorizontalPadding = iconCollapsedPadding,
+                            textStyle = labelTextStyle,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Home,
+                                    contentDescription = stringResource(Res.string.compose_nav_home),
+                                    modifier = Modifier.size(navIconSize),
+                                    tint = if (selectedTab == AppScreenTab.Home) {
+                                        tokens.colors.textPrimary
+                                    } else {
+                                        Color.White.copy(alpha = 0.70f)
+                                    },
+                                )
+                            },
+                        )
+                    }
                     TabletTopPillItem(
                         label = stringResource(Res.string.compose_nav_search),
                         selected = selectedTab == AppScreenTab.Search,
@@ -579,6 +606,31 @@ internal fun TabletFloatingTopBar(
                             )
                         },
                     )
+                    if (omniAvailable) {
+                        TabletTopPillItem(
+                            label = stringResource(Res.string.compose_nav_home),
+                            selected = selectedTab == AppScreenTab.Home,
+                            focusId = "top_nav_home",
+                            onClick = { onTabSelected(AppScreenTab.Home) },
+                            labelFraction = labelFraction,
+                            pillHeight = pillHeight,
+                            expandedHorizontalPadding = expandedHorizontalPadding,
+                            collapsedHorizontalPadding = iconCollapsedPadding,
+                            textStyle = labelTextStyle,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Explore,
+                                    contentDescription = stringResource(Res.string.compose_nav_home),
+                                    modifier = Modifier.size(navIconSize),
+                                    tint = if (selectedTab == AppScreenTab.Home) {
+                                        tokens.colors.textPrimary
+                                    } else {
+                                        Color.White.copy(alpha = 0.70f)
+                                    },
+                                )
+                            },
+                        )
+                    }
                     TabletTopPillItem(
                         label = stringResource(Res.string.compose_nav_library),
                         selected = selectedTab == AppScreenTab.Library,
@@ -722,6 +774,7 @@ internal fun DesktopHoverSidebar(
     onTabSelected: (AppScreenTab) -> Unit,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
+    omniAvailable: Boolean = false,
     sidebarExpanded: Boolean = false,
     sidebarWidth: Dp = DesktopSidebarCollapsedWidth,
     hoverSource: MutableInteractionSource = remember { MutableInteractionSource() },
@@ -828,19 +881,36 @@ internal fun DesktopHoverSidebar(
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                DesktopSidebarItem(
-                    id = "sidebar_home",
-                    label = stringResource(Res.string.compose_nav_home),
-                    selected = selectedTab == AppScreenTab.Home,
-                    expanded = sidebarExpanded,
-                    onClick = { selectTab(AppScreenTab.Home) },
-                ) { color ->
-                    Icon(
-                        imageVector = Icons.Filled.Home,
-                        contentDescription = stringResource(Res.string.compose_nav_home),
-                        modifier = Modifier.size(DesktopSidebarIconSize),
-                        tint = color,
-                    )
+                if (omniAvailable) {
+                    DesktopSidebarItem(
+                        id = "sidebar_omni",
+                        label = "Omni Hub",
+                        selected = selectedTab == AppScreenTab.Omni,
+                        expanded = sidebarExpanded,
+                        onClick = { selectTab(AppScreenTab.Omni) },
+                    ) { color ->
+                        Icon(
+                            imageVector = Icons.Filled.Home,
+                            contentDescription = "Omni Hub",
+                            modifier = Modifier.size(DesktopSidebarIconSize),
+                            tint = color,
+                        )
+                    }
+                } else {
+                    DesktopSidebarItem(
+                        id = "sidebar_home",
+                        label = stringResource(Res.string.compose_nav_home),
+                        selected = selectedTab == AppScreenTab.Home,
+                        expanded = sidebarExpanded,
+                        onClick = { selectTab(AppScreenTab.Home) },
+                    ) { color ->
+                        Icon(
+                            imageVector = Icons.Filled.Home,
+                            contentDescription = stringResource(Res.string.compose_nav_home),
+                            modifier = Modifier.size(DesktopSidebarIconSize),
+                            tint = color,
+                        )
+                    }
                 }
                 DesktopSidebarItem(
                     id = "sidebar_search",
@@ -855,6 +925,22 @@ internal fun DesktopHoverSidebar(
                         modifier = Modifier.size(DesktopSidebarIconSize),
                         tint = color,
                     )
+                }
+                if (omniAvailable) {
+                    DesktopSidebarItem(
+                        id = "sidebar_home",
+                        label = stringResource(Res.string.compose_nav_home),
+                        selected = selectedTab == AppScreenTab.Home,
+                        expanded = sidebarExpanded,
+                        onClick = { selectTab(AppScreenTab.Home) },
+                    ) { color ->
+                        Icon(
+                            imageVector = Icons.Rounded.Explore,
+                            contentDescription = stringResource(Res.string.compose_nav_home),
+                            modifier = Modifier.size(DesktopSidebarIconSize),
+                            tint = color,
+                        )
+                    }
                 }
                 DesktopSidebarItem(
                     id = "sidebar_library",

@@ -779,6 +779,7 @@ private data class StreamCardRenderModel(
 internal fun StreamList(
     uiState: StreamsUiState,
     selectedLanguageFilter: StreamLanguageOption? = null,
+    allowFourK: Boolean = isDesktop,
     debridEnabled: Boolean,
     appendInstantServiceToDefaultName: Boolean,
     onStreamSelected: (stream: StreamItem, resumePositionMs: Long?, resumeProgressFraction: Float?) -> Unit,
@@ -792,25 +793,7 @@ internal fun StreamList(
         PlayerSettingsRepository.ensureLoaded()
         PlayerSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
-    val filteredGroups = remember(
-        uiState.filteredGroups,
-        selectedLanguageFilter,
-        playerSettings.preferredAudioLanguage,
-        playerSettings.secondaryPreferredAudioLanguage,
-    ) {
-        applyLanguageSortAndFilter(
-            groups = uiState.filteredGroups,
-            selectedLanguage = selectedLanguageFilter,
-            preferredAudioCode = playerSettings.preferredAudioLanguage,
-            secondaryAudioCode = playerSettings.secondaryPreferredAudioLanguage,
-        )
-    }
-    val hasGroups = filteredGroups.isNotEmpty()
-    val hasAnyStreams = filteredGroups.any { it.streams.isNotEmpty() }
-    val anyLoading = filteredGroups.any { it.isLoading }
-    val streamSections = remember(filteredGroups) {
-        buildStreamSectionRenderModels(filteredGroups)
-    }
+    var showAllLinks by remember(uiState.selectedFilter, selectedLanguageFilter) { mutableStateOf(false) }
     val torrentNotSupportedText = stringResource(Res.string.streams_torrent_not_supported)
     val listState = rememberLazyListState()
     val fetchingText = stringResource(Res.string.streams_fetching)
@@ -823,8 +806,6 @@ internal fun StreamList(
         StreamBadgeSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
 
-    // As on TV, picking another addon filter starts at the top of its results. Only a change of
-    // filter does it, so the position kept when coming back from the player stays.
     var shownFilter by remember { mutableStateOf(uiState.selectedFilter) }
     LaunchedEffect(uiState.selectedFilter) {
         if (uiState.selectedFilter == shownFilter) return@LaunchedEffect
@@ -833,7 +814,31 @@ internal fun StreamList(
     }
 
     CompositionLocalProvider(LocalStreamSizeLabelFormat provides formatStreamSize) {
-    Box(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val curation = remember(
+            uiState.filteredGroups,
+            selectedLanguageFilter,
+            playerSettings.preferredAudioLanguage,
+            playerSettings.secondaryPreferredAudioLanguage,
+            allowFourK,
+            showAllLinks,
+        ) {
+            curateStreamGroups(
+                groups = uiState.filteredGroups,
+                selectedLanguage = selectedLanguageFilter,
+                preferredAudioCode = playerSettings.preferredAudioLanguage,
+                secondaryAudioCode = playerSettings.secondaryPreferredAudioLanguage,
+                allowFourK = allowFourK,
+                expanded = showAllLinks,
+            )
+        }
+        val filteredGroups = curation.groups
+        val hasGroups = filteredGroups.isNotEmpty()
+        val hasAnyStreams = filteredGroups.any { it.streams.isNotEmpty() }
+        val anyLoading = filteredGroups.any { it.isLoading }
+        val streamSections = remember(filteredGroups) {
+            buildStreamSectionRenderModels(filteredGroups)
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -845,6 +850,37 @@ internal fun StreamList(
             ),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
+            if (curation.onlyFourKFallback) {
+                item(key = "only_4k_mobile_banner") {
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                    ) {
+                        Text(
+                            text = ONLY_FOUR_K_MOBILE_MESSAGE,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            } else if (allowFourK && curation.hasFourKVisible) {
+                item(key = "four_k_disclaimer_banner") {
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
+                    ) {
+                        Text(
+                            text = FOUR_K_DISCLAIMER_MESSAGE,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            }
             sharedStream?.let { shared ->
                 item(key = "shared_stream") {
                     Column {
@@ -904,6 +940,23 @@ internal fun StreamList(
                             resumePositionMs = resumePositionMs,
                             resumeProgressFraction = resumeProgressFraction,
                         )
+                    }
+                    if (curation.hiddenCount > 0 || (showAllLinks && curation.totalAvailableCount > DEFAULT_MAX_TOTAL_CURATED_LINKS)) {
+                        item(key = "streams_toggle_all_links") {
+                            androidx.compose.material3.TextButton(
+                                onClick = { showAllLinks = !showAllLinks },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = if (showAllLinks) {
+                                        "Show fewer links"
+                                    } else {
+                                        "Show all links (${curation.totalAvailableCount})"
+                                    },
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
                     }
                     if (anyLoading) {
                         item(
