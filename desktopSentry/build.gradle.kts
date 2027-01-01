@@ -9,7 +9,7 @@ val sentryAuthToken = providers.environmentVariable("SENTRY_AUTH_TOKEN")
     ?.takeIf { it.isNotBlank() }
 
 sentry {
-    includeSourceContext.set(true)
+    includeSourceContext.set(sentryAuthToken != null)
     autoUploadSourceContext.set(sentryAuthToken != null)
     additionalSourceDirsForSourceContext.set(
         setOf(
