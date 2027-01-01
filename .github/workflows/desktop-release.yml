@@ -612,6 +612,8 @@ jobs:
 
       - name: Configure desktop runtime
         shell: bash
+        env:
+          RELEASE_MODE: ${{ inputs.mode }}
         run: |
           bash ./scripts/linux/configure-desktop-runtime.sh
 
@@ -746,6 +748,8 @@ jobs:
 
       - name: Configure desktop runtime
         shell: bash
+        env:
+          RELEASE_MODE: ${{ inputs.mode }}
         run: |
           bash ./scripts/linux/configure-desktop-runtime.sh
 
@@ -829,6 +833,8 @@ jobs:
 
       - name: Configure desktop runtime
         shell: bash
+        env:
+          RELEASE_MODE: ${{ inputs.mode }}
         run: |
           bash ./scripts/linux/configure-desktop-runtime.sh
 
@@ -914,6 +920,8 @@ jobs:
 
       - name: Configure desktop runtime
         shell: bash
+        env:
+          RELEASE_MODE: ${{ inputs.mode }}
         run: |
           bash ./scripts/linux/configure-desktop-runtime.sh
 

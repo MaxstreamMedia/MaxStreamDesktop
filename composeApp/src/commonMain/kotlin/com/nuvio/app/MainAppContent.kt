@@ -1692,13 +1692,9 @@ internal fun MainAppContent(
                             )
                         },
                         onBack = {
-                            val landingTab = resolveLandingTab(
-                                AppScreenTab.Home,
-                                com.nuvio.app.features.omni.OmniBridge.isSupported &&
-                                    com.nuvio.app.features.omni.OmniBridge.listProviders().isNotEmpty(),
-                            )
+                            val landingTab = if (selectedTab == AppScreenTab.Omni) AppScreenTab.Omni else AppScreenTab.Home
                             if (selectedTab != landingTab) {
-                                activateTab(landingTab)
+                                activateTab(AppScreenTab.Home)
                             } else {
                                 showExitConfirmation = !showExitConfirmation
                             }
@@ -1707,12 +1703,7 @@ internal fun MainAppContent(
                         onProfileSelected = { profile ->
                             profileSwitchLoading = true
                             NativeTabBridge.publishTabBarVisible(false)
-                            val landingTab = resolveLandingTab(
-                                AppScreenTab.Home,
-                                com.nuvio.app.features.omni.OmniBridge.isSupported &&
-                                    com.nuvio.app.features.omni.OmniBridge.listProviders().isNotEmpty(),
-                            )
-                            activateTab(landingTab)
+                            activateTab(AppScreenTab.Home)
                             coroutineScope.launch {
                                 try {
                                     ProfileRepository.switchToProfile(profile.profileIndex)

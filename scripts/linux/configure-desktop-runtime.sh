@@ -4,9 +4,13 @@ set -euo pipefail
 
 required_values=(
     LOCAL_PROPERTIES_BASE64
-    SENTRY_AUTH_TOKEN
-    SENTRY_DESKTOP_DSN
 )
+if [[ "${RELEASE_MODE:-release}" != "build-only" ]]; then
+    required_values+=(
+        SENTRY_AUTH_TOKEN
+        SENTRY_DESKTOP_DSN
+    )
+fi
 missing=()
 for value_name in "${required_values[@]}"; do
     if [[ -z "${!value_name:-}" ]]; then
@@ -24,9 +28,13 @@ sed -i -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_(STORE_FILE|STORE_PASSWORD|KEY_
 required_properties=(
     NUVIO_SUPABASE_URL
     NUVIO_SUPABASE_ANON_KEY
-    TRAKT_CLIENT_ID
-    TRAKT_CLIENT_SECRET
 )
+if [[ "${RELEASE_MODE:-release}" != "build-only" ]]; then
+    required_properties+=(
+        TRAKT_CLIENT_ID
+        TRAKT_CLIENT_SECRET
+    )
+fi
 for property_name in "${required_properties[@]}"; do
     if ! grep -Eq "^${property_name}=.+" local.properties; then
         echo "Missing required desktop property: ${property_name}" >&2
