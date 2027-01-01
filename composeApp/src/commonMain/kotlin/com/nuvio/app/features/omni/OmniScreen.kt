@@ -88,7 +88,7 @@ import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeHeroSection
-import com.nuvio.app.features.settings.PlayerSettingsRepository
+import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.streams.AddonStreamGroup
 import com.nuvio.app.features.streams.DEFAULT_MAX_TOTAL_CURATED_LINKS
 import com.nuvio.app.features.streams.FOUR_K_DISCLAIMER_MESSAGE
